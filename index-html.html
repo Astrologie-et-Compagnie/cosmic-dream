@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Cosmic Dream Interpreter</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { min-height: 100vh; background: linear-gradient(160deg, #0f0c29 0%, #302b63 50%, #24243e 100%); color: white; font-family: Georgia, serif; padding: 2rem 1rem 4rem; }
+.wrap { max-width: 720px; margin: 0 auto; }
+nav { display: flex; gap: .5rem; justify-content: center; margin-bottom: 2rem; }
+.nav-btn { background: transparent; border: 1px solid rgba(255,255,255,.2); border-radius: 2rem; padding: .5rem 1.25rem; color: #c4b5fd; cursor: pointer; font-family: Georgia, serif; font-size: .9rem; transition: all .2s; }
+.nav-btn.active { background: rgba(167,139,250,.35); border-color: #a78bfa; color: white; }
+.header { text-align: center; margin-bottom: 2rem; }
+.header h1 { font-size: 2rem; font-weight: 300; letter-spacing: .12em; color: #c4b5fd; }
+.header p { color: #a5b4fc; margin-top: .5rem; font-style: italic; font-size: .95rem; }
+.card { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: 1.25rem; padding: 1.75rem; margin-bottom: 1.25rem; }
+.card h2 { font-weight: 300; font-size: 1rem; letter-spacing: .1em; text-transform: uppercase; color: #c4b5fd; margin-bottom: 1rem; }
+.moon-grid { display: flex; flex-wrap: wrap; gap: .5rem; }
+.moon-btn { background: transparent; border: 1px solid rgba(255,255,255,.2); border-radius: 2rem; padding: .4rem .9rem; color: #c4b5fd; cursor: pointer; font-size: .85rem; font-family: Georgia, serif; }
+.moon-btn.selected { background: rgba(167,139,250,.35); border-color: #a78bfa; color: white; }
+textarea { width: 100%; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); border-radius: .75rem; padding: 1rem; color: white; font-size: .95rem; font-family: Georgia, serif; resize: vertical; outline: none; min-height: 140px; }
+.submit-btn { width: 100%; padding: .9rem; border-radius: .75rem; border: none; color: white; font-size: 1rem; cursor: pointer; font-family: Georgia, serif; margin-top: 1rem; background: linear-gradient(to right, #7c3aed, #4f46e5); }
+.submit-btn:disabled { background: rgba(255,255,255,.1); cursor: not-allowed; }
+.divider { border: none; border-top: 1px solid rgba(255,255,255,.08); margin: 1.25rem 0; }
+.tags { display: flex; flex-wrap: wrap; gap: .4rem; }
+.tag { background: rgba(167,139,250,.2); border: 1px solid rgba(167,139,250,.35); border-radius: 2rem; padding: .3rem .85rem; color: #ddd6fe; font-size: .85rem; }
+.symbol-row { display: flex; gap: 1rem; align-items: flex-start; padding: .75rem 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+.symbol-row:last-child { border-bottom: none; }
+.sym-label { background: rgba(167,139,250,.2); border-radius: .5rem; padding: .3rem .75rem; color: #ddd6fe; font-style: italic; white-space: nowrap; font-size: .9rem; }
+.sym-meaning { color: #bfdbfe; line-height: 1.6; font-size: .93rem; }
+.mercury-card { background: rgba(109,40,217,.2); border: 1px solid rgba(167,139,250,.3); }
+.mercury-card h2 { color: #f0abfc; }
+.moon-layer { background: rgba(109,40,217,.15); border: 1px solid rgba(167,139,250,.25); }
+.msub { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: #e9d5ff; font-weight: 600; margin-bottom: .4rem; margin-top: 1rem; }
+.msub-first { margin-top: 0; }
+.mtext { color: #ddd6fe; line-height: 1.7; font-size: .93rem; }
+.ritual-box { background: rgba(0,0,0,.2); border-radius: .75rem; padding: 1rem; margin-top: .75rem; }
+.ritual-label { color: #f0abfc; font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; margin-bottom: .4rem; }
+.ritual-text { color: #e9d5ff; line-height: 1.7; font-size: .93rem; font-style: italic; }
+.error-msg { color: #f87171; text-align: center; margin-top: 1rem; font-size: .9rem; }
+.mercury-banner { border-radius: 1rem; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; border: 1px solid rgba(255,255,255,.15); }
+.banner-top { display: flex; align-items: center; gap: .75rem; margin-bottom: .5rem; }
+.banner-glyph { font-size: 1.6rem; }
+.banner-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .1em; }
+
+/* Journal */
+.dream-entry { border: 1px solid rgba(255,255,255,.1); border-radius: 1rem; padding: 1.25rem; margin-bottom: 1rem; background: rgba(255,255,255,.04); cursor: pointer; }
+.dream-entry:hover { background: rgba(255,255,255,.07); }
+.entry-date { font-size: .8rem; color: #a5b4fc; margin-bottom: .4rem; }
+.entry-preview { color: #ddd6fe; font-size: .92rem; line-height: 1.5; }
+.entry-tags { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .6rem; }
+.entry-tag { background: rgba(167,139,250,.15); border-radius: 1rem; padding: .2rem .6rem; font-size: .75rem; color: #c4b5fd; }
+.entry-detail { display: none; }
+.entry-detail.open { display: block; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,.08); }
+
+/* Patterns */
+.pattern-item { background: rgba(167,139,250,.1); border: 1px solid rgba(167,139,250,.2); border-radius: .75rem; padding: 1rem 1.25rem; margin-bottom: .75rem; color: #ddd6fe; line-height: 1.6; }
+.pattern-stat { display: flex; justify-content: space-between; padding: .6rem 0; border-bottom: 1px solid rgba(255,255,255,.06); font-size: .92rem; }
+.pattern-stat:last-child { border-bottom: none; }
+.stat-label { color: #a5b4fc; }
+.stat-val { color: #e9d5ff; font-weight: 600; }
+
+.hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div style="font-size:2.5rem;margin-bottom:.5rem;">&#127769;</div>
+    <h1>Cosmic Dream Interpreter</h1>
+    <p>Where subconscious symbols meet lunar and mercurial wisdom</p>
+  </div>
+
+  <nav>
+    <button class="nav-btn active" onclick="showTab('interpret')">Interpret</button>
+    <button class="nav-btn" onclick="showTab('journal')">Journal</button>
+    <button class="nav-btn" onclick="showTab('patterns')">Patterns</button>
+  </nav>
+
+  <!-- INTERPRET TAB -->
+  <div id="tab-interpret">
+    <div id="mercury-banner-el" class="mercury-banner hidden">
+      <div class="banner-top">
+        <span class="banner-glyph">&#9791;</span>
+        <div>
+          <div class="banner-label" id="banner-label"></div>
+          <div id="banner-title"></div>
+        </div>
+      </div>
+      <p id="banner-desc" style="font-size:.9rem;line-height:1.7;opacity:.85;"></p>
+    </div>
+
+    <div class="card">
+      <h2>Moon Sign for Today</h2>
+      <div class="moon-grid" id="moon-grid"></div>
+      <hr class="divider">
+      <h2>Your Dream</h2>
+      <textarea id="dream-input" placeholder="Share whatever you remember - images, feelings, people, places... even fragments hold meaning" rows="6"></textarea>
+      <button class="submit-btn" id="submit-btn" disabled onclick="interpretDream()">Interpret my dream</button>
+      <div id="error-msg" class="error-msg"></div>
+    </div>
+
+    <div id="results" class="hidden"></div>
+  </div>
+
+  <!-- JOURNAL TAB -->
+  <div id="tab-journal" class="hidden">
+    <div class="card">
+      <h2>Your Dream Journal</h2>
+      <div id="journal-list"><p style="color:#a5b4fc;font-style:italic;">No dreams saved yet. Interpret your first dream to begin your journal.</p></div>
+    </div>
+  </div>
+
+  <!-- PATTERNS TAB -->
+  <div id="tab-patterns" class="hidden">
+    <div class="card">
+      <h2>Pattern Detection</h2>
+      <div id="patterns-content"><p style="color:#a5b4fc;font-style:italic;">Save at least 2 dreams to begin detecting patterns.</p></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+var SIGNS = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
+
+var RX_DATA = [
+  { sign:"Pisces", preShadow:new Date("2026-02-11"), rxStart:new Date("2026-02-25"), rxEnd:new Date("2026-03-20"), postEnd:new Date("2026-04-09"), themes:"Mercury in Pisces blurs the boundary between rational thought and the dreaming mind. The veil between waking and sleeping grows thin.", rxAspect:"Mercury stations retrograde conjunct Venus, weaving dream imagery with themes of love and relational longing.", directAspect:"Mercury stations direct conjunct the North Node, signaling a reorientation of mental attitudes around spiritual trust.", ritual:"Before sleep, write one question you would like your dreams to answer. Drink a glass of water upon waking as a symbolic act of integration." },
+  { sign:"Cancer", preShadow:new Date("2026-06-12"), rxStart:new Date("2026-06-29"), rxEnd:new Date("2026-07-23"), postEnd:new Date("2026-08-06"), themes:"Mercury in Cancer turns the mind toward emotional memory and ancestral patterns. Dreams often revisit home, family, and childhood.", rxAspect:"Mercury stations retrograde conjunct Jupiter, amplifying emotional states and flooding dreams with vivid imagery.", directAspect:"Mercury stations direct square Saturn in Aries. Dreams may distill into concrete insights that feel slow and important to honour.", ritual:"Place a photo of your childhood home near your bed. After waking, ask what emotion this dream left in your body. Write it down first." },
+  { sign:"Scorpio", preShadow:new Date("2026-10-04"), rxStart:new Date("2026-10-24"), rxEnd:new Date("2026-11-13"), postEnd:new Date("2026-11-29"), themes:"Mercury in Scorpio descends into the psychological underworld. Hidden patterns and shadow material rise to the surface of dreams.", rxAspect:"Mercury stations retrograde square Jupiter in Leo, creating tension between inner depths and the desire to be seen.", directAspect:"Mercury and Venus both station direct on the same day while Mercury squares Pluto. Dreams around this date may be transformative.", ritual:"Draw or sketch one image from your dream. Ask yourself what you are ready to see that you have been avoiding." }
+];
+
+function getMercuryStatus(date) {
+  for (var i = 0; i < RX_DATA.length; i++) {
+    var rx = RX_DATA[i];
+    if (date >= rx.preShadow && date < rx.rxStart)  return { phase:"pre-shadow",  rx:rx };
+    if (date >= rx.rxStart   && date <= rx.rxEnd)   return { phase:"retrograde",  rx:rx };
+    if (date > rx.rxEnd      && date <= rx.postEnd) return { phase:"post-shadow", rx:rx };
+  }
+  return null;
+}
+
+var today = new Date(); today.setHours(0,0,0,0);
+var mercuryStatus = getMercuryStatus(today);
+
+// Mercury banner
+if (mercuryStatus) {
+  var ph = mercuryStatus.phase; var rx = mercuryStatus.rx;
+  var el = document.getElementById("mercury-banner-el");
+  var bgMap  = { "retrograde":"rgba(109,40,217,.35)", "pre-shadow":"rgba(79,70,229,.25)", "post-shadow":"rgba(55,48,163,.25)" };
+  var lblMap = { "retrograde":"MERCURY RETROGRADE ACTIVE", "pre-shadow":"MERCURY PRE-SHADOW", "post-shadow":"MERCURY POST-SHADOW" };
+  var clrMap = { "retrograde":"#f0abfc", "pre-shadow":"#c4b5fd", "post-shadow":"#a5b4fc" };
+  var descMap = {
+    "retrograde":  "Mercury is retrograde in " + rx.sign + ". Dreams grow more vivid, symbolic, and emotionally loaded. This is one of the most potent times for dreamwork.",
+    "pre-shadow":  "Mercury is slowing toward retrograde in " + rx.sign + ". The dreaming mind is beginning to stir. Themes surfacing now will deepen as the retrograde unfolds.",
+    "post-shadow": "Mercury has stationed direct in " + rx.sign + ", but the emotional residue lingers. Integration is the work now."
+  };
+  el.style.background = bgMap[ph];
+  el.classList.remove("hidden");
+  var lbl = document.getElementById("banner-label");
+  lbl.textContent = lblMap[ph]; lbl.style.color = clrMap[ph];
+  document.getElementById("banner-title").textContent = "in " + rx.sign;
+  document.getElementById("banner-desc").textContent = descMap[ph];
+}
+
+// Moon sign buttons
+var selectedMoon = "";
+var grid = document.getElementById("moon-grid");
+for (var si = 0; si < SIGNS.length; si++) {
+  (function(name) {
+    var btn = document.createElement("button");
+    btn.className = "moon-btn"; btn.textContent = name;
+    btn.onclick = function() {
+      var btns = document.querySelectorAll(".moon-btn");
+      for (var bi = 0; bi < btns.length; bi++) { btns[bi].classList.remove("selected"); }
+      btn.classList.add("selected"); selectedMoon = name; checkReady();
+    };
+    grid.appendChild(btn);
+  })(SIGNS[si]);
+}
+
+var dreamInput = document.getElementById("dream-input");
+var submitBtn  = document.getElementById("submit-btn");
+dreamInput.addEventListener("input", checkReady);
+function checkReady() { submitBtn.disabled = !(selectedMoon && dreamInput.value.trim()); }
+
+// Tab switching
+function showTab(name) {
+  document.getElementById("tab-interpret").classList.add("hidden");
+  document.getElementById("tab-journal").classList.add("hidden");
+  document.getElementById("tab-patterns").classList.add("hidden");
+  document.getElementById("tab-" + name).classList.remove("hidden");
+  var navBtns = document.querySelectorAll(".nav-btn");
+  for (var i = 0; i < navBtns.length; i++) { navBtns[i].classList.remove("active"); }
+  var tabs = ["interpret","journal","patterns"];
+  for (var j = 0; j < tabs.length; j++) {
+    if (tabs[j] === name) { navBtns[j].classList.add("active"); }
+  }
+  if (name === "journal") loadJournal();
+  if (name === "patterns") loadPatterns();
+}
+
+// Interpret
+function interpretDream() {
+  var dream = dreamInput.value.trim();
+  if (!dream || !selectedMoon) return;
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Reading the cosmic symbols...";
+  document.getElementById("error-msg").textContent = "";
+  document.getElementById("results").classList.add("hidden");
+  document.getElementById("results").innerHTML = "";
+
+  var mercuryContext = "Mercury is currently direct with no active retrograde shadow.";
+  var mercuryPhase = "direct";
+  var mercurySign = null;
+  if (mercuryStatus) {
+    var aspectNote = mercuryStatus.phase === "retrograde" ? mercuryStatus.rx.rxAspect : mercuryStatus.rx.directAspect;
+    mercuryContext = "Mercury is in its " + mercuryStatus.phase + " phase in " + mercuryStatus.rx.sign + ". " + mercuryStatus.rx.themes + " " + aspectNote;
+    mercuryPhase = mercuryStatus.phase;
+    mercurySign = mercuryStatus.rx.sign;
+  }
+
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", "/api/interpret", true);
+  xhr.setRequestHeader("Content-Type", "application/json");
+  xhr.onload = function() {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Interpret my dream";
+    checkReady();
+    try {
+      var data = JSON.parse(xhr.responseText);
+      if (data.error) { document.getElementById("error-msg").textContent = data.error; return; }
+      renderResult(data.interpretation, selectedMoon, mercuryPhase, mercurySign);
+    } catch(e) {
+      document.getElementById("error-msg").textContent = "Something went wrong. Please try again.";
+    }
+  };
+  xhr.onerror = function() {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Interpret my dream";
+    document.getElementById("error-msg").textContent = "Could not reach the server. Please try again.";
+    checkReady();
+  };
+  xhr.send(JSON.stringify({ dream:dream, moon:selectedMoon, mercuryContext:mercuryContext, mercuryPhase:mercuryPhase, mercurySign:mercurySign }));
+}
+
+function renderResult(r, moon, mercuryPhase, mercurySign) {
+  var html = "";
+
+  // Themes
+  html += "<div class='card'><h2>Main Themes</h2><div class='tags'>";
+  for (var t = 0; t < r.mainThemes.length; t++) { html += "<span class='tag'>" + r.mainThemes[t] + "</span>"; }
+  html += "</div></div>";
+
+  // Emotion
+  html += "<div class='card'><h2>Emotional Atmosphere</h2><p style='color:#bfdbfe;line-height:1.7;'>" + r.emotionalTone + "</p></div>";
+
+  // Symbols
+  html += "<div class='card'><h2>Dream Symbols</h2>";
+  for (var s = 0; s < r.symbols.length; s++) {
+    html += "<div class='symbol-row'><span class='sym-label'>" + r.symbols[s].symbol + "</span><span class='sym-meaning'>" + r.symbols[s].meaning + "</span></div>";
+  }
+  html += "</div>";
+
+  // Mercury layer
+  if (mercuryPhase !== "direct" && mercurySign) {
+    var plabel = mercuryPhase === "retrograde" ? "Retrograde" : mercuryPhase === "pre-shadow" ? "Pre-Shadow" : "Post-Shadow";
+    html += "<div class='card mercury-card'><h2>Mercury " + plabel + " in " + mercurySign + "</h2>";
+    html += "<p class='msub msub-first'>Today's Mercurial Energy</p><p class='mtext'>" + r.mercuryInfluence.energy + "</p>";
+    html += "<p class='msub'>How It Shapes Your Dream</p><p class='mtext'>" + r.mercuryInfluence.dreamConnection + "</p>";
+    html += "<div class='ritual-box'><p class='ritual-label'>Mercury Ritual</p><p class='ritual-text'>" + r.mercuryInfluence.ritual + "</p></div></div>";
+  }
+
+  // Moon layer
+  html += "<div class='card moon-layer'><h2>Moon in " + moon + " - Lunar Layer</h2>";
+  html += "<p class='msub msub-first'>Today's Lunar Energy</p><p class='mtext'>" + r.moonInfluence.energy + "</p>";
+  html += "<p class='msub'>How It Shapes Your Dream</p><p class='mtext'>" + r.moonInfluence.dreamConnection + "</p>";
+  html += "<div class='ritual-box'><p class='ritual-label'>Moon Ritual</p><p class='ritual-text'>" + r.moonInfluence.ritual + "</p></div></div>";
+
+  // Insight
+  html += "<div class='card'><h2>Personal Insight</h2><p style='color:#e0e7ff;line-height:1.8;font-size:1rem;'>" + r.personalInsight + "</p></div>";
+
+  // Guidance
+  html += "<div class='card' style='background:rgba(15,12,41,.6);'><h2>Guidance for Reflection</h2><p style='color:#fef3c7;line-height:1.8;font-size:.95rem;'>" + r.guidance + "</p></div>";
+
+  var resultsEl = document.getElementById("results");
+  resultsEl.innerHTML = html;
+  resultsEl.classList.remove("hidden");
+  resultsEl.scrollIntoView({ behavior:"smooth", block:"start" });
+}
+
+// Journal
+function loadJournal() {
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", "/api/dreams", true);
+  xhr.onload = function() {
+    try {
+      var dreams = JSON.parse(xhr.responseText);
+      var el = document.getElementById("journal-list");
+      if (!dreams.length) {
+        el.innerHTML = "<p style='color:#a5b4fc;font-style:italic;'>No dreams saved yet. Interpret your first dream to begin your journal.</p>";
+        return;
+      }
+      var html = "";
+      for (var i = 0; i < dreams.length; i++) {
+        var d = dreams[i];
+        var date = new Date(d.date).toLocaleDateString("en-GB", { day:"numeric", month:"long", year:"numeric" });
+        var preview = d.dream.length > 120 ? d.dream.substring(0, 120) + "..." : d.dream;
+        var themes = d.interpretation && d.interpretation.mainThemes ? d.interpretation.mainThemes : [];
+        html += "<div class='dream-entry' onclick='toggleEntry(this)'>";
+        html += "<div class='entry-date'>" + date + " &nbsp;|&nbsp; Moon in " + d.moon;
+        if (d.mercuryPhase && d.mercuryPhase !== "direct") { html += " &nbsp;|&nbsp; Mercury " + d.mercuryPhase + (d.mercurySign ? " in " + d.mercurySign : ""); }
+        html += "</div>";
+        html += "<div class='entry-preview'>" + preview + "</div>";
+        html += "<div class='entry-tags'>";
+        for (var t = 0; t < themes.length; t++) { html += "<span class='entry-tag'>" + themes[t] + "</span>"; }
+        html += "</div>";
+        if (d.interpretation) {
+          html += "<div class='entry-detail'>";
+          html += "<p style='color:#bfdbfe;font-style:italic;margin-bottom:.75rem;'>" + (d.interpretation.emotionalTone || "") + "</p>";
+          html += "<p style='color:#e0e7ff;line-height:1.7;margin-bottom:.75rem;'>" + (d.interpretation.personalInsight || "") + "</p>";
+          html += "<p style='color:#fef3c7;line-height:1.7;'>" + (d.interpretation.guidance || "") + "</p>";
+          html += "</div>";
+        }
+        html += "</div>";
+      }
+      el.innerHTML = html;
+    } catch(e) { document.getElementById("journal-list").innerHTML = "<p style='color:#f87171;'>Could not load journal.</p>"; }
+  };
+  xhr.send();
+}
+
+function toggleEntry(el) {
+  var detail = el.querySelector(".entry-detail");
+  if (detail) { detail.classList.toggle("open"); }
+}
+
+// Patterns
+function loadPatterns() {
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", "/api/patterns", true);
+  xhr.onload = function() {
+    try {
+      var data = JSON.parse(xhr.responseText);
+      var el = document.getElementById("patterns-content");
+      if (data.message) {
+        el.innerHTML = "<p style='color:#a5b4fc;font-style:italic;'>" + data.message + "</p>";
+        return;
+      }
+      var html = "";
+      // Pattern insights
+      if (data.patterns && data.patterns.length) {
+        html += "<div style='margin-bottom:1.5rem;'><p class='msub msub-first'>Cosmic Patterns</p>";
+        for (var i = 0; i < data.patterns.length; i++) {
+          html += "<div class='pattern-item'>" + data.patterns[i] + "</div>";
+        }
+        html += "</div>";
+      }
+      // Stats
+      html += "<p class='msub'>Dream Stats</p>";
+      html += "<div class='card' style='padding:1rem;'>";
+      html += "<div class='pattern-stat'><span class='stat-label'>Total dreams saved</span><span class='stat-val'>" + data.totalDreams + "</span></div>";
+      if (data.topMoonSign) { html += "<div class='pattern-stat'><span class='stat-label'>Most frequent Moon sign</span><span class='stat-val'>" + data.topMoonSign + "</span></div>"; }
+      if (data.mercuryRetrogradeDreams > 0) { html += "<div class='pattern-stat'><span class='stat-label'>Dreams during Mercury Rx</span><span class='stat-val'>" + data.mercuryRetrogradeDreams + "</span></div>"; }
+      if (data.recurringSymbols && data.recurringSymbols.length) { html += "<div class='pattern-stat'><span class='stat-label'>Recurring symbols</span><span class='stat-val'>" + data.recurringSymbols.join(", ") + "</span></div>"; }
+      if (data.topEmotionalTones && data.topEmotionalTones.length) { html += "<div class='pattern-stat'><span class='stat-label'>Top emotional themes</span><span class='stat-val'>" + data.topEmotionalTones.join(", ") + "</span></div>"; }
+      html += "</div>";
+      el.innerHTML = html;
+    } catch(e) { document.getElementById("patterns-content").innerHTML = "<p style='color:#f87171;'>Could not load patterns.</p>"; }
+  };
+  xhr.send();
+}
+</script>
+</body>
+</html>
